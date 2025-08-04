@@ -15,12 +15,16 @@
  * limitations under the License.
  */
 
-# include "NimBLECharacteristic.h"
+#include "NimBLECharacteristic.h"
 #if CONFIG_BT_ENABLED && CONFIG_BT_NIMBLE_ROLE_PERIPHERAL
 
 # include "NimBLE2904.h"
 # include "NimBLEDevice.h"
 # include "NimBLELog.h"
+
+# ifndef MYNEWT_VAL
+#  define MYNEWT_VAL(_name) MYNEWT_VAL_##_name
+# endif
 
 static NimBLECharacteristicCallbacks defaultCallback;
 static const char*                   LOG_TAG = "NimBLECharacteristic";
@@ -278,9 +282,17 @@ bool NimBLECharacteristic::sendValue(const uint8_t* value, size_t length, bool i
 
             // Null buffer will read the value from the characteristic
             if (isNotification) {
+# if MYNEWT_VAL(GATTC)
                 rc = ble_gattc_notify_custom(connHandle, m_handle, om);
+# else
+                rc = ble_gatts_indicate_custom(connHandle, m_handle, om);
+# endif
             } else {
+# if MYNEWT_VAL(GATTC)
                 rc = ble_gattc_indicate_custom(connHandle, m_handle, om);
+# else
+                rc = ble_gatts_indicate_custom(connHandle, m_handle, om);
+# endif
             }
 
             goto done;
@@ -296,17 +308,33 @@ bool NimBLECharacteristic::sendValue(const uint8_t* value, size_t length, bool i
             }
 
             if (isNotification) {
+# if MYNEWT_VAL(GATTC)
                 rc = ble_gattc_notify_custom(ch, m_handle, om);
+# else
+                rc = ble_gatts_indicate_custom(ch, m_handle, om);
+# endif
             } else {
+# if MYNEWT_VAL(GATTC)
                 rc = ble_gattc_indicate_custom(ch, m_handle, om);
+# else
+                rc = ble_gatts_indicate_custom(ch, m_handle, om);
+# endif
             }
         }
     } else if (connHandle != BLE_HS_CONN_HANDLE_NONE) {
         // Null buffer will read the value from the characteristic
         if (isNotification) {
+# if MYNEWT_VAL(GATTC)
             rc = ble_gattc_notify_custom(connHandle, m_handle, nullptr);
+# else
+            rc = ble_gatts_indicate_custom(connHandle, m_handle, nullptr);
+# endif
         } else {
+# if MYNEWT_VAL(GATTC)
             rc = ble_gattc_indicate_custom(connHandle, m_handle, nullptr);
+# else
+            rc = ble_gatts_indicate_custom(connHandle, m_handle, nullptr);
+# endif
         }
     } else { // Notify or indicate to all connected peers the characteristic value
         ble_gatts_chr_updated(m_handle);
